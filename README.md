@@ -108,6 +108,7 @@ The default state directory holds prompts and transcripts. Treat it as sensitive
 
 ## Verify
 
+Before changing lane behavior, run `scripts/verify.sh` to establish a baseline.
 The test suite requires Bash 4 or later and ripgrep (`rg`). Run it with:
 
 ```bash
