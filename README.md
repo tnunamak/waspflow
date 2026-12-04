@@ -114,6 +114,8 @@ The test suite requires Bash 4 or later and ripgrep (`rg`). Run it with:
 scripts/verify.sh
 ```
 
+Shell changes are syntax-checked by `bash -n` at the start of `scripts/verify.sh`; Python changes have no separate documented check, so run `scripts/verify.sh` for both.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
