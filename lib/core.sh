@@ -1290,14 +1290,15 @@ tmux_run_owned_lane_command() {
         "$WASPFLOW_LIB/core.sh" "$lane" "$unit" "$execution" "$@" ) || rc=$?
   else
     run_dir="$(mktemp -d "$(lane_dir "$lane")/.scope-run.XXXXXX")"
-    ( cd "$cwd" && systemd-run --user --scope --no-block --unit="$unit" --collect --quiet -- \
+    # No --no-block here: it never applied to scopes, and systemd 259.9 refuses it.
+    ( cd "$cwd" && systemd-run --user --scope --unit="$unit" --collect --quiet -- \
         env "WASPFLOW_HOME=$WASPFLOW_HOME" "WASPFLOW_LIB=$WASPFLOW_LIB" \
         "WASPFLOW_TMUX_SESSION=$WASPFLOW_TMUX_SESSION" "PATH=$PATH" \
         "${child_environment[@]}" \
         "PAGER=$WASPFLOW_LANE_PAGER" "GIT_PAGER=$WASPFLOW_LANE_PAGER" \
         bash -c 'source "$1"; tmux_enter_lane_scope_and_capture "$2" "$3" "$4" "$5" "${@:6}"' -- \
         "$WASPFLOW_LIB/core.sh" "$lane" "$unit" "$execution" "$run_dir" "$@" ) || rc=$?
-    # A successful no-block submission is not proof the unit started. The
+    # A successful submission is not proof the unit started. The
     # in-scope startup record is total for expected setup outcomes: ready after
     # receipt persistence, or failed with a terminal status. The bounded wait
     # below is only for that handshake, never for a provider's normal runtime.
@@ -1350,7 +1351,7 @@ tmux_run_owned_lane_command() {
     return "$rc"
   fi
 
-  # A no-block request that systemd accepted but never started is ambiguous: do
+  # A request that systemd accepted but never started is ambiguous: do
   # not duplicate a command that may be about to run outside our observation.
   # A definite launch failure (nonzero systemd-run, no start marker) is the P2
   # fallback case below.

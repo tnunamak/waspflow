@@ -18,7 +18,7 @@ Replace `codex` with an installed provider, such as `claude`, `grok`, or `antigr
 
 ## What a lane contains
 
-A lane keeps its prompt, transcript, session details, final git capture, and state under `$WASPFLOW_HOME` (default: `${XDG_STATE_HOME:-$HOME/.local/state}/waspflow`). It is useful when a worker needs follow-up instructions or you need to recover its state after closing a terminal.
+A lane keeps its prompt, transcript, session details, and state under `$WASPFLOW_HOME` (default: `${XDG_STATE_HOME:-$HOME/.local/state}/waspflow`). When it runs in a Git repository, it also keeps the Git status and the diffs of tracked files; a new file that Git does not track yet appears only by name. It is useful when a worker needs follow-up instructions or you need to recover its state after closing a terminal.
 
 ```bash
 waspflow spawn --provider codex --accept-provider-default --lane fix -- \
@@ -45,12 +45,12 @@ waspflow exec --provider claude --accept-provider-default -- \
 | Codex | supported | partial — rollout correlation risk | supported | supported | supported |
 | Grok | supported | partial — weaker completion evidence | partial — weaker submission evidence | supported | supported |
 | Antigravity (`agy`) | partial — receipt-based submission | partial — receipt-based completion | partial — headless revise only | supported | supported |
-| Qwen | supported | supported | supported | supported | supported |
+| Qwen | supported | supported | partial — headless, only after a turn that succeeded | supported | supported |
 | DeepSeek (`dsh`) | supported | supported | unsupported — start a new lane with the complete task | supported | supported |
 
 Claude has the strongest completion detection: Waspflow waits for terminal turn events and vetoes completion while known child or background-shell work remains active. Codex correlates rollout events with the lane’s turn; very new Codex versions can still drift from that event shape. Grok and Antigravity deliberately fail closed when submission or completion evidence is insufficient.
 
-On first Codex use, an update or trust menu can appear. Waspflow refuses to paste into an unresolved startup menu because an Enter could select an unsafe menu item instead of submitting your task, so the spawn exits 3 and the lane stays recorded but never ran. Answer the menu in the pane (`waspflow attach <lane>`), then run `waspflow reap <lane> --force` and spawn again. A lane stopped at a menu cannot be resumed in place, and its reap reports `report_missing`.
+On first Codex use, an update or trust menu can appear. Waspflow refuses to paste into an unresolved startup menu because an Enter could select an unsafe menu item instead of submitting your task, so the spawn exits 3 and the lane stays recorded but never ran. Answer the menu in the pane (`waspflow attach <lane>`), then run `waspflow reap <lane> --force` and spawn again. A lane stopped at a menu cannot be resumed in place, and its reap reports `failed`, or `report_missing` if you asked for a report with `--report`.
 
 ## Requirements
 
@@ -64,19 +64,19 @@ Providers map to executables as follows: `claude`, `codex`, `grok`, `antigravity
 |---|---|
 | `spawn --provider … --lane NAME -- TASK` | Start a durable lane. |
 | `wait NAME [--reap]` | Poll until a terminal turn; optionally reap it. |
-| `peek NAME` | Inspect the tmux pane for diagnosis. |
+| `peek NAME` | Show the live tmux pane, or the saved transcript once the pane is gone. |
 | `status NAME` / `list` | Inspect saved lane state. |
 | `revise NAME -- MESSAGE` | Send a follow-up instruction. |
 | `reap NAME` | Finalize a terminal lane. |
 | `reconcile --json` | Read-only fleet recovery inventory. |
 | `doctor` | Check dependencies and fleet warnings. |
 
-Use `--isolate` on `spawn` when workers should get separate Git worktrees. `--report PATH` requires a non-empty report before normal reaping succeeds. See `waspflow help` for the complete option reference.
+Use `--isolate` on `spawn` when workers should get separate Git worktrees. `--report PATH` requires a non-empty report that changed during the current turn before normal reaping succeeds. See `waspflow help` for the commands and options, and `waspflow reconcile --help` for the recovery inventory.
 
 ## Known limitations
 
 - Lanes keep running if the spawning agent dies, but Waspflow cannot push completion into a new session. Use `waspflow list`, `status`, or `wait`; use `waspflow reconcile --json` and `doctor` to investigate uncertain or orphaned state.
-- There is no completion callback: `wait` polls provider logs.
+- There is no completion callback: `wait` polls the provider's logs or the receipts that Waspflow writes.
 - Worktree isolation is **not an OS sandbox**. Lanes run provider CLIs with permissive provider modes; only run tasks you trust.
 - Waspflow uses `systemd-run --user --scope` for scope tracking when available. Without it, it warns and continues with tmux-only supervision; lifecycle state can remain unknown and cleanup has less process-tree evidence.
 - Set `WASPFLOW_TMUX_SOCKET=name` to make every Waspflow tmux call use `tmux -L name` instead of your default tmux server. Export it in every shell that manages those lanes; a new shell without it looks at the default server and will not see them.
