@@ -1290,7 +1290,7 @@ tmux_run_owned_lane_command() {
         "$WASPFLOW_LIB/core.sh" "$lane" "$unit" "$execution" "$@" ) || rc=$?
   else
     run_dir="$(mktemp -d "$(lane_dir "$lane")/.scope-run.XXXXXX")"
-    # No --no-block here: it never applied to scopes, and systemd 259 refuses it.
+    # No --no-block here: it never applied to scopes, and systemd 259.9 refuses it.
     ( cd "$cwd" && systemd-run --user --scope --unit="$unit" --collect --quiet -- \
         env "WASPFLOW_HOME=$WASPFLOW_HOME" "WASPFLOW_LIB=$WASPFLOW_LIB" \
         "WASPFLOW_TMUX_SESSION=$WASPFLOW_TMUX_SESSION" "PATH=$PATH" \
