@@ -18,7 +18,7 @@ Replace `codex` with an installed provider, such as `claude`, `grok`, or `antigr
 
 ## What a lane contains
 
-A lane keeps its prompt, transcript, session details, and state under `$WASPFLOW_HOME` (default: `${XDG_STATE_HOME:-$HOME/.local/state}/waspflow`). When it runs in a Git repository, it also keeps the final Git changes. It is useful when a worker needs follow-up instructions or you need to recover its state after closing a terminal.
+A lane keeps its prompt, transcript, session details, and state under `$WASPFLOW_HOME` (default: `${XDG_STATE_HOME:-$HOME/.local/state}/waspflow`). When it runs in a Git repository, it also keeps the Git status and the diffs of tracked files; a new file that Git does not track yet appears only by name. It is useful when a worker needs follow-up instructions or you need to recover its state after closing a terminal.
 
 ```bash
 waspflow spawn --provider codex --accept-provider-default --lane fix -- \
