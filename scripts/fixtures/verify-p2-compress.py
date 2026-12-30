@@ -46,7 +46,7 @@ class Compress(unittest.TestCase):
         (done / "git-diff.txt").write_bytes(TEXT)
         self.assertEqual(self.run_main("--apply"), 0)
         self.assertEqual(sorted(p.name for p in done.iterdir()),
-                         [".runtime-rollout.abc.zst", ".state.lock", "git-diff.txt", "state.json", "transcript.log.zst"])
+                         [".runtime-rollout.abc.zst", "git-diff.txt", "state.json", "transcript.log.zst"])
         self.assertEqual(self.unpack(done / "transcript.log.zst"), TEXT)
         self.assertEqual(self.unpack(done / ".runtime-rollout.abc.zst"), TEXT * 2)
         self.assertEqual((done / "transcript.log.zst").stat().st_mtime, 1000)
@@ -87,6 +87,27 @@ class Compress(unittest.TestCase):
         lane = self.lane("done")
         with patch.object(m, "get_active_waspflow_scopes", return_value={"waspflow-done.scope"}):
             self.assert_kept(lane, "active systemd scope")
+
+    def test_a_file_that_a_process_still_writes_is_kept(self):
+        lane = self.lane("done")
+        writer = subprocess.Popen(["sh", "-c", 'exec 3>>"$1"; echo ready; read -r _; echo late >&3', "sh", str(lane / "transcript.log")],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        writer.stdout.readline()
+        self.assert_kept(lane, "open for writing")
+        writer.communicate(b"\n")
+        self.assertEqual((lane / "transcript.log").read_bytes(), TEXT + b"late\n")
+        self.assertEqual(m.compress(lane / "transcript.log")[0], "compressed")
+        self.assertEqual(self.unpack(lane / "transcript.log.zst"), TEXT + b"late\n")
+
+    def test_a_lane_that_another_command_works_on_is_kept(self):
+        lane = self.lane("done")
+        locks = self.lanes.parent / "locks"
+        locks.mkdir()
+        holder = subprocess.Popen(["flock", str(locks / "done.lock"), "sh", "-c", "echo ready; read -r _"],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        holder.stdout.readline()
+        self.assert_kept(lane, "another waspflow command")
+        holder.communicate(b"\n")
 
     def test_an_older_compressed_copy_is_never_overwritten(self):
         lane = self.lane("done")
