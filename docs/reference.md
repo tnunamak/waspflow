@@ -366,6 +366,11 @@ Every lane writes to `$WASPFLOW_HOME/lanes/<lane>/`:
 
 Git captures are skipped, not errored, when the lane is not inside a git repo.
 
+Lane directories stay after a lane is reaped, and the transcripts are most of
+their size. `scripts/compress_reaped_lanes.py` shows what it would compress in
+reaped lanes; `--apply` turns each `transcript.log` into `transcript.log.zst`
+after checking that it unpacks to the same bytes. `waspflow peek` reads either.
+
 ### Provenance receipts
 
 At each confirmed launch, Waspflow appends generic `agent-provenance/v1` JSON

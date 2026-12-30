@@ -1225,8 +1225,11 @@ cmd_peek() {
       | strip_ansi | grep -a -v '^$' | tail -"$lines"
   else
     local t; t="$(lane_get "$lane" transcript)"
-    [[ -f "$t" ]] || die "peek: lane '$lane' has no live window and no transcript yet"
-    strip_ansi <"$t" | grep -a -v '^$' | tail -"$lines"
+    # scripts/compress_reaped_lanes.py leaves transcript.log.zst instead.
+    local reader=(cat "$t")
+    [[ -f "$t" || ! -f "$t.zst" ]] || reader=(zstd -dcq "$t.zst")
+    [[ -f "${reader[-1]}" ]] || die "peek: lane '$lane' has no live window and no transcript yet"
+    "${reader[@]}" | strip_ansi | grep -a -v '^$' | tail -"$lines"
   fi
 }
 
